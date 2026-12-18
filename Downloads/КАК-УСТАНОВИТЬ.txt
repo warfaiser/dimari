@@ -126,5 +126,5 @@ Dimari -> "Город — привязать выбранную сцену".
 ВОДА И ГОТОВЫЙ МАТЕРИАЛ (скриншоты 15.10.2026)
 - Полоса воды теперь уже (для текущего корабля около 41 м вместо 67 м), сетка 2.5 м и берег проверяется в пяти точках ячейки, чтобы не лезть на камни.
 - В ZIP уже вложены Shader Graph и материал готовой бесплатной воды Unity Essentials Environment Ocean (Unity 6+, URP/HDRP, MPL-2.0); исходная лицензия тоже в Assets/Dimari/Art/ThirdParty/UnityEssentialsOcean/LICENSE.txt.
-- Материал подхватывается автоматически. Если в StoryQuestManager назначен собственный Ocean Material, он имеет приоритет.
-- При построении сцены в редакторе Depth Texture и Opaque Texture активного URP Asset включаются автоматически и сохраняются. Объёмный Volume и prefab открытого океана не подменяются.
+- После скриншота с розовым шейдером сторонний Shader Graph убран из автоматической загрузки. По умолчанию работает встроенный `Dimari/Animated Sea` (анимированные волны/блики/пена), не требующий URP Depth/Opaque Texture.
+- Исходный Unity Essentials Shader Graph и его MPL-2.0 лицензия остаются в `Assets/Dimari/Art/ThirdParty/UnityEssentialsOcean` как необязательный пример. Если вручную задан `Ocean Material` в StoryQuestManager, он имеет приоритет.

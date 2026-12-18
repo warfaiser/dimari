@@ -4,11 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-#if UNITY_EDITOR
-using UnityEditor;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
-#endif
 using Dimari.Core;
 using Dimari.Player;
 using Dimari.Atmosphere;
@@ -565,7 +560,7 @@ namespace Dimari.Story
             // Если назначен готовый URP water material, используем его и на маршруте,
             // и на дальней глади. Без него остаётся безопасный URP Lit fallback.
             if (oceanMaterial == null)
-                oceanMaterial = Resources.Load<Material>("DimariOcean");
+                oceanMaterial = Resources.Load<Material>("DimariSea");
             bool hasAuthoredWater = oceanMaterial != null;
             Material waterMat = hasAuthoredWater ? new Material(oceanMaterial) : new Material(litShader);
             if (!hasAuthoredWater)
@@ -591,7 +586,6 @@ namespace Dimari.Story
                 startPt.transform.localPosition = new Vector3(0f, 0f, -4f);
                 endPt.transform.localPosition = Vector3.zero;
                 startPt.transform.position = GetGroundPoint(startPt.transform.position, shorePos.y);
-                EnableOceanCameraTexturesForEditor();
                 BuildCliffDescent(root, waterMat, woodMat, darkWoodMat);
                 CreateSurroundingOcean(waterMat);
             }
@@ -960,32 +954,6 @@ namespace Dimari.Story
                 + cliffArrivalPoint.position.y.ToString("F1") + " м), ступеней " + steps
                 + ", корабль в " + Mathf.Max(12f, _cliffShipDistance).ToString("F0") + " м от метки, дорожка до "
                 + walkwayEnd.ToString("F0") + " м.", this);
-        }
-
-        /// <summary>Вода Unity Essentials использует глубину и цвет сцены для пены/преломления.</summary>
-        private void EnableOceanCameraTexturesForEditor()
-        {
-#if UNITY_EDITOR
-            UniversalRenderPipelineAsset pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            if (pipeline == null) return;
-            bool changed = false;
-            if (!pipeline.supportsCameraDepthTexture)
-            {
-                pipeline.supportsCameraDepthTexture = true;
-                changed = true;
-            }
-            if (!pipeline.supportsCameraOpaqueTexture)
-            {
-                pipeline.supportsCameraOpaqueTexture = true;
-                changed = true;
-            }
-            if (changed)
-            {
-                EditorUtility.SetDirty(pipeline);
-                AssetDatabase.SaveAssets();
-                Debug.Log("[Dimari] Для водного шейдера включены Depth Texture и Opaque Texture в активном URP Asset.", pipeline);
-            }
-#endif
         }
 
         /// <summary>
