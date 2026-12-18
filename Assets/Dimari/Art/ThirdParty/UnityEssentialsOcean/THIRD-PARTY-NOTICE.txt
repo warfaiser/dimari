@@ -1,0 +1,9 @@
+Third-party water shader and material
+
+Source project: Unity Essentials — Environment Ocean
+Repository: https://github.com/EggyStudio/Unity.Environment.Ocean
+Package version: 2.0.9
+Included source files: Ocean.shadergraph and Ocean.mat. These are retained as an optional source sample; the scene does not auto-assign this graph because the user's screenshot showed it rendering magenta in that project.
+License: Mozilla Public License 2.0. See LICENSE.txt in this folder.
+
+Dimari water defaults to the local, self-contained URP shader at Assets/Dimari/Resources/DimariSea.shader and does not require the Unity Essentials package, a Volume, or camera depth/opaque textures.
