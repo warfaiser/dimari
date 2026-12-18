@@ -1,0 +1,9 @@
+Third-party water shader and material
+
+Source project: Unity Essentials — Environment Ocean
+Repository: https://github.com/EggyStudio/Unity.Environment.Ocean
+Package version: 2.0.9
+Included source files: Ocean.shadergraph and Ocean.mat (the material is copied to Assets/Dimari/Resources/DimariOcean.mat for Resources.Load).
+License: Mozilla Public License 2.0. See LICENSE.txt in this folder.
+
+The shader graph/material are used to render Dimari's own clipped water mesh. The original Ocean prefab, volume profile, and package installer are not included.

@@ -247,8 +247,8 @@
 
 ### Найденная бесплатная готовая вода
 
-**Unity Essentials — Environment Ocean**, Unity 6+, URP/HDRP, готовые Ocean/Pool prefab и Shader Graph материал с анимацией поверхности, нормалями и пеной. Лицензия репозитория **MPL-2.0**: https://github.com/EggyStudio/Unity.Environment.Ocean
+**Unity Essentials — Environment Ocean**, Unity 6+, URP/HDRP. В его Shader Graph есть движущаяся поверхность, нормали, пена и цвет по глубине; исходная лицензия **MPL-2.0**: https://github.com/EggyStudio/Unity.Environment.Ocean
 
-Важное ограничение: это модуль экосистемы Unity Essentials; по инструкции репозитория сначала устанавливается entry package `https://github.com/EggyStudio/UnityEssentials.git`, затем модуль Environment Ocean. Он не добавлен в исправляющий ZIP, чтобы не подменять Render Pipeline/Volume и не ломать настройки сцены автоматически. После импорта перетащить `Ocean.mat` в поле **Ocean Material** компонента `StoryQuestManager`; тот же материал будет назначен водным мешам. При желании используйте его Ocean prefab для обычного открытого моря, но не оставляйте его поверх суши — в сцене обрыва берега остаются вырезанными геометрической маской.
+Для этой сцены в проект уже включены именно `Ocean.shadergraph`, `Ocean.mat`, полный `LICENSE.txt` и `THIRD-PARTY-NOTICE.txt` из модуля (сохранены исходные GUID и уведомление о лицензии). Не переношу Ocean prefab/Volume и не меняю URP Renderer пользователя автоматически. Материал загружается из `Resources/DimariOcean.mat` и используется автоматически; если задан собственный `Ocean Material`, он имеет приоритет. В URP для всех эффектов графа должны быть включены Depth Texture и Opaque Texture; без них отключатся зависящие от сцены эффекты. Геометрию поверхности по-прежнему обрезает маска берега — большая плоскость поверх суши не создаётся.
 
 Проверить в Game и Scene view: вода должна быть узкой, идти дальше за кораблём и не превращаться в крупный синий прямоугольник на скалах. Проверка здесь — статическая; проект Unity/сама сцена обрыва в рабочей копии отсутствуют.

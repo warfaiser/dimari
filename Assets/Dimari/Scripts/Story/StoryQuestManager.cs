@@ -559,6 +559,8 @@ namespace Dimari.Story
 
             // Если назначен готовый URP water material, используем его и на маршруте,
             // и на дальней глади. Без него остаётся безопасный URP Lit fallback.
+            if (oceanMaterial == null)
+                oceanMaterial = Resources.Load<Material>("DimariOcean");
             bool hasAuthoredWater = oceanMaterial != null;
             Material waterMat = hasAuthoredWater ? new Material(oceanMaterial) : new Material(litShader);
             if (!hasAuthoredWater)
