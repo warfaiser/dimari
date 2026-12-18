@@ -73,6 +73,7 @@ namespace Dimari.Story
         [Min(0f)] public float bayStartFromCliff = 12f;
         [Min(80f)] public float bayWidth = 350f;
         [Min(100f)] public float bayLength = 650f;
+        [Tooltip("Необязательно: готовый материал воды для дальнего моря и водного коридора. Для Unity 6 можно импортировать Unity Essentials Environment Ocean (URP/HDRP) и назначить Ocean.mat.")]
         public Material oceanMaterial;
         [Tooltip("Используется только без метки обрыва. С меткой корабль ставится по Ship Distance From Cliff.")]
         public Vector3 shipOffsetFromCliff = new Vector3(8f, 0f, 40f);
@@ -556,12 +557,17 @@ namespace Dimari.Story
             Material darkWoodMat = new Material(litShader);
             SetMatColor(darkWoodMat, new Color(0.24f, 0.15f, 0.09f, 1f));
 
-            Material waterMat = new Material(litShader);
-            // Спокойная вода: без зеркального блеска и без «пластика».
-            SetMatColor(waterMat, new Color(0.05f, 0.27f, 0.38f, 1f));
-            if (waterMat.HasProperty("_Smoothness")) waterMat.SetFloat("_Smoothness", 0.55f);
-            if (waterMat.HasProperty("_Metallic")) waterMat.SetFloat("_Metallic", 0f);
-            if (waterMat.HasProperty("_SpecularHighlights")) waterMat.SetFloat("_SpecularHighlights", 0.35f);
+            // Если назначен готовый URP water material, используем его и на маршруте,
+            // и на дальней глади. Без него остаётся безопасный URP Lit fallback.
+            bool hasAuthoredWater = oceanMaterial != null;
+            Material waterMat = hasAuthoredWater ? new Material(oceanMaterial) : new Material(litShader);
+            if (!hasAuthoredWater)
+            {
+                SetMatColor(waterMat, new Color(0.025f, 0.16f, 0.24f, 1f));
+                if (waterMat.HasProperty("_Smoothness")) waterMat.SetFloat("_Smoothness", 0.78f);
+                if (waterMat.HasProperty("_Metallic")) waterMat.SetFloat("_Metallic", 0f);
+                if (waterMat.HasProperty("_SpecularHighlights")) waterMat.SetFloat("_SpecularHighlights", 0.55f);
+            }
 
             // Точка начала и конца прохода героя в кат-сцене
             GameObject startPt = new GameObject("CutsceneWalkStart");
@@ -957,10 +963,13 @@ namespace Dimari.Story
         private void CreateVoyageWater(Transform root, Material waterMat, float drop)
         {
             float ship = Mathf.Max(8.5f, shipModelSize);
-            float width = Mathf.Clamp(ship * 2.4f, 45f, 220f);
+            // Не заливаем широкую долину: полоса примерно в полтора корпуса.
+            // Раньше 28-метровый корабль получал водную полосу шириной 67 м.
+            float width = Mathf.Clamp(ship * 1.45f, 34f, 110f);
             // Вода начинается у самой скалы, иначе от обрыва виден ровный передний край.
             float behind = Mathf.Max(ship * 1.3f, _cliffShipDistance * 0.95f);
-            float step = 4f;
+            // Более мелкая ячейка даёт ровный берег вместо зубцов по 4 метра.
+            float step = 2.5f;
             // Вода уходит далеко за горизонт: тогда её дальний край не виден как ровная линия.
             float maxAhead = Mathf.Max(420f, Mathf.Clamp(sailingDistance + ship * 2f, 60f, 600f));
 
@@ -969,17 +978,25 @@ namespace Dimari.Story
             Vector3 shipWorld = root.TransformPoint(new Vector3(0f, 0f, _cliffShipDistance));
             Physics.SyncTransforms();
             _voyageWaterLength = 0f;
+            int fullWidthLandRun = 0;
             for (float ahead = step; ahead <= maxAhead; ahead += step)
             {
-                bool blocked = false;
-                foreach (float side in new[] { 0f, -width * 0.35f, width * 0.35f })
+                int landSamples = 0;
+                foreach (float side in new[] { 0f, -width * 0.38f, width * 0.38f })
                 {
                     Vector3 probe = shipWorld + localForward * ahead + root.right * side;
                     probe.y = _cutsceneWaterLevel;
-                    if (TerrainAboveWater(probe, _cutsceneWaterLevel - 0.25f)) { blocked = true; break; }
+                    if (TerrainAboveWater(probe, _cutsceneWaterLevel - 0.25f)) landSamples++;
                 }
-                if (blocked) break;
-                _voyageWaterLength = ahead;
+                // Одна скала сбоку не должна обрывать воду по всей бухте. Останавливаемся,
+                // только если суша перекрывает почти всю полосу несколько проб подряд.
+                if (landSamples >= 3) fullWidthLandRun++;
+                else
+                {
+                    fullWidthLandRun = 0;
+                    _voyageWaterLength = ahead;
+                }
+                if (fullWidthLandRun >= 3) break;
             }
             if (_voyageWaterLength < ship * 1.5f)
             {
@@ -991,8 +1008,8 @@ namespace Dimari.Story
             float aheadLength = _voyageWaterLength + ship * 1.6f;
             float startZ = _cliffShipDistance - behind;
             float length = aheadLength + behind;
-            int columns = Mathf.Clamp(Mathf.CeilToInt(width / step), 8, 80);
-            int rows = Mathf.Clamp(Mathf.CeilToInt(length / step), 8, 220);
+            int columns = Mathf.Clamp(Mathf.CeilToInt(width / step), 8, 96);
+            int rows = Mathf.Clamp(Mathf.CeilToInt(length / step), 8, 320);
             float cellX = width / columns;
             float cellZ = length / rows;
 
@@ -1008,8 +1025,16 @@ namespace Dimari.Story
                     bool underHull = Mathf.Abs(localZ - _cliffShipDistance) <= hullHalfLength
                         && Mathf.Abs(localX) <= hullHalfWidth;
                     if (underHull) { keep[x, z] = true; continue; }
-                    Vector3 world = root.TransformPoint(new Vector3(localX, -drop, localZ));
-                    keep[x, z] = !TerrainAboveWater(world, _cutsceneWaterLevel - 0.25f);
+                    float level = _cutsceneWaterLevel - 0.25f;
+                    float insetX = cellX * 0.42f;
+                    float insetZ = cellZ * 0.42f;
+                    Vector3 center = root.TransformPoint(new Vector3(localX, -drop, localZ));
+                    bool dry = TerrainAboveWater(center, level)
+                        || TerrainAboveWater(root.TransformPoint(new Vector3(localX - insetX, -drop, localZ - insetZ)), level)
+                        || TerrainAboveWater(root.TransformPoint(new Vector3(localX + insetX, -drop, localZ - insetZ)), level)
+                        || TerrainAboveWater(root.TransformPoint(new Vector3(localX - insetX, -drop, localZ + insetZ)), level)
+                        || TerrainAboveWater(root.TransformPoint(new Vector3(localX + insetX, -drop, localZ + insetZ)), level);
+                    keep[x, z] = !dry;
                 }
 
             // Подрезаем только боковые края: под кораблём и вдоль курса вода остаётся.
@@ -1087,11 +1112,16 @@ namespace Dimari.Story
             return float.NegativeInfinity;
         }
 
+        private readonly RaycastHit[] _waterProbeHits = new RaycastHit[64];
+
         /// <summary>Есть ли над точкой суша выше уровня воды.</summary>
         private bool TerrainAboveWater(Vector3 point, float level)
         {
-            foreach (RaycastHit hit in Physics.RaycastAll(point + Vector3.up * 220f, Vector3.down, 520f, ~0, QueryTriggerInteraction.Ignore))
+            int count = Physics.RaycastNonAlloc(point + Vector3.up * 220f, Vector3.down, _waterProbeHits,
+                520f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
             {
+                RaycastHit hit = _waterProbeHits[i];
                 if (_player != null && hit.transform.IsChildOf(_player.transform)) continue;
                 if (_shipTransform != null && hit.transform.IsChildOf(_shipTransform)) continue;
                 if (hit.point.y > level) return true;
